@@ -1,0 +1,72 @@
+# .github/workflows/security.yml
+# Drop this in your project to run secure-deps-check on every PR.
+
+name: Dependency Security Scan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Run every Monday at 09:00 UTC
+    - cron: '0 9 * * 1'
+
+jobs:
+  security-scan:
+    name: 🛡️ Dependency Security Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security scan (CI mode)
+        id: security
+        run: |
+          npx secure-deps-check ci --threshold 5.0 > security-report.json
+          echo "exit_code=$?" >> $GITHUB_OUTPUT
+        continue-on-error: true
+
+      - name: Upload security report
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: security-report.json
+          retention-days: 30
+
+      - name: Parse and annotate results
+        if: always()
+        run: |
+          if [ -f security-report.json ]; then
+            SCORE=$(cat security-report.json | jq -r '.overallScore')
+            LEVEL=$(cat security-report.json | jq -r '.riskLevel')
+            PASSED=$(cat security-report.json | jq -r '.passed')
+            HIGH=$(cat security-report.json | jq '[.packages[] | select(.riskLevel == "high")] | length')
+            MEDIUM=$(cat security-report.json | jq '[.packages[] | select(.riskLevel == "medium")] | length')
+            echo "## 🛡️ Security Scan Results" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
+            echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+            echo "| Overall Score | $SCORE / 10 |" >> $GITHUB_STEP_SUMMARY
+            echo "| Risk Level | $LEVEL |" >> $GITHUB_STEP_SUMMARY
+            echo "| 🔴 High Risk Packages | $HIGH |" >> $GITHUB_STEP_SUMMARY
+            echo "| 🟡 Medium Risk Packages | $MEDIUM |" >> $GITHUB_STEP_SUMMARY
+            echo "| Status | $([ "$PASSED" = "true" ] && echo "✅ Passed" || echo "❌ Failed") |" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Fail if risk score too high
+        if: steps.security.outputs.exit_code != '0'
+        run: |
+          echo "❌ Security scan failed: overall risk score exceeds threshold."
+          echo "Run 'npx secure-deps-check fix' locally to see remediation steps."
+          exit 1

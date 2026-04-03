@@ -1,0 +1,59 @@
+{
+  "name": "secure-deps-check",
+  "version": "1.0.0",
+  "description": "Actionable, developer-centric security insights for Node.js applications",
+  "main": "dist/cli/index.js",
+  "types": "dist/types/index.d.ts",
+  "bin": {
+    "secure-deps-check": "dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli/index.ts",
+    "lint": "eslint src/**/*.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "security",
+    "dependencies",
+    "audit",
+    "cli",
+    "npm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chaieeetanya433/secure-deps-check.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chaieeetanya433/secure-deps-check/issues"
+  },
+  "homepage": "https://github.com/chaieeetanya433/secure-deps-check#readme",
+  "author": "Your Name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "chalk": "^4.1.2",
+    "commander": "^11.1.0",
+    "ora": "^5.4.1",
+    "pacote": "^17.0.6",
+    "npm-registry-fetch": "^16.2.1",
+    "zod": "^3.22.4",
+    "read-pkg-up": "^7.0.1",
+    "semver": "^7.5.4",
+    "fast-levenshtein": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/pacote": "^11.1.7",
+    "@types/semver": "^7.5.6",
+    "@types/fast-levenshtein": "^0.0.4",
+    "typescript": "^5.3.2"
+  }
+}
